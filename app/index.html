@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Virtual Memory Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div>
+        <h1>Virtual Memory Simulator</h1>
+        <p>Page replacement with FIFO, LRU and Optimal</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="simulate" role="tab">Simulate</button>
+      <button class="tab" data-view="compare" role="tab">Compare</button>
+      <button class="tab" data-view="learn" role="tab">How it works</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ Input: shared by Simulate and Compare ============ -->
+    <section class="card input-card" id="inputCard">
+      <div class="field grow">
+        <label for="refString">Reference string <span class="hint">page numbers, separated by spaces or commas</span></label>
+        <div class="ref-row">
+          <input id="refString" type="text" spellcheck="false" autocomplete="off">
+          <button class="btn ghost" id="randomBtn" title="Make a random reference string">Random</button>
+          <select id="examples" class="btn ghost" title="Load an example">
+            <option value="">Examples</option>
+            <option value="textbook">Textbook example (20 pages)</option>
+            <option value="belady">Belady's anomaly (FIFO)</option>
+            <option value="locality">Locality of reference</option>
+            <option value="loop">Loop bigger than memory</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="frames">Frames</label>
+        <div class="stepper">
+          <button class="btn ghost" id="framesDown" aria-label="Fewer frames">&minus;</button>
+          <input id="frames" type="number" min="1" max="10" value="3">
+          <button class="btn ghost" id="framesUp" aria-label="More frames">+</button>
+        </div>
+      </div>
+      <div class="field" id="algoField">
+        <label>Algorithm</label>
+        <div class="segmented" id="algoPicker">
+          <button data-algo="FIFO" class="active">FIFO</button>
+          <button data-algo="LRU">LRU</button>
+          <button data-algo="OPTIMAL">Optimal</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn primary" id="runBtn">Run simulation</button>
+      </div>
+      <p class="error" id="errorBox" role="alert" hidden></p>
+    </section>
+
+    <!-- ============ Simulate ============ -->
+    <section class="view" id="view-simulate">
+      <div class="stats" id="stats"></div>
+
+      <div class="card table-card">
+        <div class="table-head">
+          <div>
+            <h2 id="tableTitle">FIFO</h2>
+            <p class="rule" id="ruleText"></p>
+          </div>
+          <div class="player">
+            <button class="btn icon" id="firstBtn" title="First step (Home)">&#x23EE;</button>
+            <button class="btn icon" id="prevBtn" title="Previous step (&larr;)">&#x25C0;</button>
+            <button class="btn icon play" id="playBtn" title="Play / pause (Space)">&#x25B6;</button>
+            <button class="btn icon" id="nextBtn" title="Next step (&rarr;)">&#x25B6;&#xFE0E;&#x258F;</button>
+            <button class="btn icon" id="lastBtn" title="Last step (End)">&#x23ED;</button>
+            <select id="speed" class="btn ghost" title="Speed">
+              <option value="1400">Slow</option>
+              <option value="800" selected>Normal</option>
+              <option value="350">Fast</option>
+            </select>
+            <span class="step-count" id="stepCount"></span>
+          </div>
+        </div>
+        <div class="table-scroll"><table class="frames" id="frameTable"></table></div>
+        <div class="legend">
+          <span><i class="sw sw-new"></i>Page loaded (fault)</span>
+          <span><i class="sw sw-hit"></i>Page found (hit)</span>
+          <span><i class="sw sw-now"></i>Current request</span>
+        </div>
+      </div>
+
+      <div class="card explain" id="explain"></div>
+    </section>
+
+    <!-- ============ Compare ============ -->
+    <section class="view" id="view-compare" hidden>
+      <div class="compare-cards" id="compareCards"></div>
+      <div class="card">
+        <h2>Page faults vs number of frames</h2>
+        <p class="rule">The same reference string, run with 1 to <span id="chartMax"></span> frames. Fewer faults is better.</p>
+        <div id="chart"></div>
+        <p class="note" id="beladyNote" hidden></p>
+      </div>
+      <div id="compareTables"></div>
+    </section>
+
+    <!-- ============ How it works ============ -->
+    <section class="view learn" id="view-learn" hidden>
+      <div class="card">
+        <h2>Virtual memory in one minute</h2>
+        <p>A program is split into <b>pages</b>. RAM is split into <b>frames</b> of the same size. The program can be bigger than RAM, because only the pages it needs right now are kept in frames; the rest stay on the disk.</p>
+        <p>Each time the program uses a page, the operating system checks the frames:</p>
+        <ul>
+          <li><b class="t-hit">Page hit</b>: the page is already in a frame. It is used straight away.</li>
+          <li><b class="t-fault">Page fault</b>: the page is not in RAM. The OS loads it from the disk into a frame. If every frame is full, a <b>page replacement algorithm</b> chooses a page to remove (the <b>victim</b>).</li>
+        </ul>
+        <p>Loading from the disk is very slow compared to RAM, so a good algorithm causes <b>as few page faults as possible</b>.</p>
+      </div>
+      <div class="learn-grid">
+        <div class="card algo-card fifo">
+          <h3>FIFO <small>First In, First Out</small></h3>
+          <p>Removes the page that was <b>loaded first</b>, like a queue.</p>
+          <p class="pro">Very simple: only a queue is needed.</p>
+          <p class="con">It may remove a page that is still used a lot. It can even get <b>more</b> faults with more frames (Belady's anomaly).</p>
+        </div>
+        <div class="card algo-card lru">
+          <h3>LRU <small>Least Recently Used</small></h3>
+          <p>Removes the page that was <b>used longest ago</b>. The recent past predicts the near future.</p>
+          <p class="pro">Close to Optimal in practice, and no Belady's anomaly.</p>
+          <p class="con">The OS must track when every page was used, which costs time or hardware.</p>
+        </div>
+        <div class="card algo-card optimal">
+          <h3>Optimal <small>OPT / MIN</small></h3>
+          <p>Removes the page that will <b>not be needed for the longest time</b> in the future.</p>
+          <p class="pro">The lowest possible number of page faults.</p>
+          <p class="con">Impossible in a real OS, because it needs to know the future. It is used as a yardstick to judge the others.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Formulas</h2>
+        <p class="formula">Page faults + Page hits = Number of requests</p>
+        <p class="formula">Fault rate = Page faults &divide; Number of requests &times; 100%</p>
+        <p class="formula">Hit ratio = Page hits &divide; Number of requests &times; 100%</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>Operating Systems &middot; Chapter 6: Virtual Memory</footer>
+
+  <script src="algorithms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
