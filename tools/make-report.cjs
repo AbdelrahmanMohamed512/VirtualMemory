@@ -3,7 +3,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { AlignmentType, Document, Packer, Paragraph, TextRun } = require("docx");
+const { AlignmentType, Document, ExternalHyperlink, Packer, Paragraph, TextRun } = require("docx");
 const K = require("./doc-kit.cjs");
 const { simulate, faultsByFrameCount } = require("../app/algorithms.js");
 
@@ -11,6 +11,19 @@ const ROOT = path.resolve(__dirname, "..");
 const SHOT = (file) => path.join(ROOT, "docs/screenshots", file);
 const OUT = path.join(ROOT, "docs/Project_Report.docx");
 const TITLE = "Virtual Memory Management Simulator";
+const REPO = "https://github.com/AbdelrahmanMohamed512/VirtualMemory";
+
+// A clickable link to the GitHub repository.
+function repoLink(label, opts = {}) {
+  return new Paragraph({
+    alignment: opts.align || AlignmentType.LEFT,
+    spacing: { before: opts.before || 0, after: 120 },
+    children: [
+      ...(label ? [new TextRun({ text: label, bold: true, size: 22 })] : []),
+      new ExternalHyperlink({ link: REPO, children: [new TextRun({ text: REPO, color: "2457A6", underline: {}, size: 22 })] }),
+    ],
+  });
+}
 
 const TEXTBOOK = [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1];
 const BELADY = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
@@ -29,6 +42,7 @@ function cover() {
   if (K.TEAM_NAME || K.TEAM_NO) out.push(line([K.TEAM_NO && `Team ${K.TEAM_NO}`, K.TEAM_NAME].filter(Boolean).join("  ·  "), { size: 24, bold: true }));
   out.push(new Paragraph({ spacing: { before: 600 }, children: [] }));
   out.push(K.table(["Name", "ID", "Part of the project"], K.TEAM, [3000, 1700, 4938]));
+  out.push(repoLink("GitHub repository:  ", { align: AlignmentType.CENTER, before: 480 }));
   return out;
 }
 
@@ -196,6 +210,8 @@ const children = [
   K.p("The results confirm the theory: **Optimal** always has the fewest faults but cannot be built in a real system; **LRU** comes close to it and is the most practical good choice; **FIFO** is the simplest but has the most faults and can even get worse with more memory."),
 
   K.h1("8. How to run"),
+  K.p("The full source code, the tests, this report, the presentation and the demo video are on GitHub:"),
+  repoLink(""),
   ...K.numbered([
     "Open the folder `app` and double-click `index.html`. It opens in the browser.",
     "Type a reference string or choose an example, set the frames, choose an algorithm and press **Run simulation**.",
